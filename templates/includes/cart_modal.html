@@ -1,0 +1,59 @@
+<!-- Cart Modal -->
+<div x-show="isBagOpen" style="display: none;" class="relative z-[60]" aria-labelledby="slide-over-title" role="dialog"
+    aria-modal="true">
+    <!-- Overlay -->
+    <div x-show="isBagOpen" x-transition:enter="ease-in-out duration-300" x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100" x-transition:leave="ease-in-out duration-300"
+        x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+        class="fixed inset-0 bg-black/60 transition-opacity" @click="isBagOpen = false"></div>
+
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute inset-0 overflow-hidden">
+            <div class="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
+                <!-- Drawer Panel -->
+                <div x-show="isBagOpen"
+                    x-transition:enter="transform transition ease-in-out duration-500 sm:duration-700"
+                    x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
+                    x-transition:leave="transform transition ease-in-out duration-500 sm:duration-700"
+                    x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
+                    class="pointer-events-auto w-screen max-w-md">
+                    <div class="flex h-full flex-col bg-black shadow-xl">
+                        <div class="p-6 border-b border-white/10 flex justify-between items-center">
+                            <h2 class="text-xl font-medium tracking-tight uppercase flex items-center">
+                                Your Bag <span id="cart-header-count" class="ml-2 text-xs text-gray-400">[0]</span>
+                            </h2>
+                            <button @click="isBagOpen = false"
+                                class="hover:opacity-70 flex items-center space-x-2 text-xs tracking-widest uppercase">
+                                <span>Close</span>
+                                <i data-lucide="x" width="18" height="18"></i>
+                            </button>
+                        </div>
+
+                        <!-- Content managed by HTMX -->
+                        <div id="cart-container" class="flex-1 overflow-y-auto no-scrollbar p-6 space-y-8"
+                            hx-get="{% url 'cart_detail' %}" hx-trigger="revealed, cartUpdated from:body"
+                            hx-swap="innerHTML">
+                            <!-- Initial Placeholder or Loader -->
+                            <div class="h-full flex flex-col items-center justify-center text-gray-500">
+                                <p class="uppercase tracking-widest text-xs">Loading...</p>
+                            </div>
+                        </div>
+
+                        <div class="p-6 border-t border-white/10 space-y-6">
+                            <div class="flex justify-between items-end">
+                                <span class="text-xs font-bold uppercase tracking-widest">Subtotal:</span>
+                                <span id="cart-subtotal" class="text-xl font-mono">$0.00</span>
+                            </div>
+                            <p class="text-[10px] text-gray-500 tracking-wider">Taxes and shipping calculated at
+                                checkout</p>
+                            <button
+                                class="w-full bg-white text-black py-5 text-xs font-bold uppercase tracking-[0.2em] hover:bg-gray-200 transition-colors">
+                                Checkout
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

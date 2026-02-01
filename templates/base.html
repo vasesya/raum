@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAUM</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+
+    <!-- Custom Styles -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #000;
+            color: #fff;
+            margin: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .font-mono {
+            font-family: 'Roboto Mono', monospace;
+        }
+
+        /* Hide scrollbar for Chrome, Safari and Opera */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Custom Utilities */
+        .tracking-widest-plus {
+            letter-spacing: 0.2em;
+        }
+    </style>
+</head>
+
+<body x-data="{ isBagOpen: false }" hx-boost="true" hx-target="#main-content" hx-select="#main-content"
+    hx-swap="outerHTML show:window:top">
+    <div class="flex flex-col min-h-screen">
+        <!-- Navbar -->
+        <nav
+            class="fixed top-0 left-0 right-0 z-50 bg-black border-b border-white/10 px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-12">
+                <a href="{% url 'product_list' %}" class="text-2xl font-bold tracking-tighter flex items-center"
+                    style="letter-spacing: -0.1em">
+                    RA<span class="transform -scale-x-100 inline-block">U</span>M
+                </a>
+                <div class="hidden md:flex space-x-8 text-[11px] font-medium tracking-widest uppercase">
+                    <a href="{% url 'product_list' %}" class="hover:text-gray-400">Shop</a>
+                    <a href="#" class="hover:text-gray-400">Collections</a>
+                    <a href="#" class="hover:text-gray-400">About</a>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-6 text-[11px] font-medium tracking-widest uppercase">
+                <!-- <div class="hidden md:flex items-center space-x-2 mr-4">
+                    <span class="text-gray-500">DARK</span>
+                    <span class="text-gray-700">/</span>
+                    <span>LIGHT</span>
+                </div> -->
+
+                <div x-data="{ searchOpen: false }" class="relative flex items-center">
+                    <!-- Search Toggle Trigger -->
+                    <button @click="searchOpen = !searchOpen" 
+                            x-show="!searchOpen"
+                            class="hover:text-gray-400 flex items-center space-x-1">
+                        <span class="hidden sm:inline">Search</span>
+                        <i data-lucide="search" width="14" height="14"></i>
+                    </button>
+
+                    <!-- Search Form -->
+                    <form x-show="searchOpen" 
+                          action="{% url 'product_list' %}" 
+                          method="GET" 
+                          @click.away="searchOpen = false"
+                          x-transition
+                          class="flex items-center space-x-2"
+                          style="display: none;">
+                        <input type="text" 
+                               name="search" 
+                               class="bg-transparent border-b border-white text-sm focus:outline-none w-32 sm:w-48"
+                               placeholder="Search..."
+                               value="{{ current_search|default:'' }}"
+                               x-ref="searchInput"
+                               x-init="$watch('searchOpen', value => { if (value) $nextTick(() => $refs.searchInput.focus()) })"
+                        >
+                        <button type="submit" class="hover:text-gray-400">
+                            <i data-lucide="search" width="14" height="14"></i>
+                        </button>
+                        <button type="button" @click="searchOpen = false" class="hover:text-gray-400">
+                            <i data-lucide="x" width="14" height="14"></i>
+                        </button>
+                    </form>
+                </div>
+                <button class="hover:text-gray-400 flex items-center space-x-1">
+                    <span class="hidden sm:inline">Account</span>
+                    <i data-lucide="user" width="14" height="14"></i>
+                </button>
+                <button @click="isBagOpen = true" class="hover:text-gray-400 flex items-center space-x-1">
+                    <span class="hidden sm:inline">Bag</span>
+                    <div class="relative">
+                        <i data-lucide="shopping-bag" width="14" height="14"></i>
+                        <!-- Cart Count Badge -->
+                        <div id="cart-count">
+                            {% if cart_count > 0 %}
+                            <span
+                                class="absolute -top-1 -right-1 bg-white text-black text-[8px] w-3 h-3 rounded-full flex items-center justify-center">
+                                {{ cart_count }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="flex-1" id="main-content">
+            {% block content %}
+            {% endblock %}
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-black border-t border-white/10 pt-16 pb-8 px-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-20">
+                <div class="col-span-1 md:col-span-2">
+                    <h3 class="text-xl font-normal tracking-tight mb-6">Stay informed of our newest arrivals,
+                        trends,<br />and promotions.</h3>
+                    <div class="flex space-x-2 max-w-sm">
+                        <input type="email" placeholder="Enter e-mail address"
+                            class="bg-transparent border-b border-white/30 flex-1 text-xs py-2 focus:outline-none focus:border-white transition-colors" />
+                        <button
+                            class="uppercase text-[10px] tracking-widest border border-white px-6 py-2 hover:bg-white hover:text-black transition-all">
+                            Sign Up
+                        </button>
+                    </div>
+                    <div class="mt-4 flex items-center space-x-2">
+                        <input type="checkbox" id="terms" class="accent-white h-3 w-3" />
+                        <label htmlFor="terms" class="text-[9px] text-gray-500 tracking-wide">
+                            I have read and accepted the <a href="#" class="underline">Terms and Conditions</a> and <a
+                                href="#" class="underline">Privacy Policy</a>.
+                        </label>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <h4 class="text-[10px] uppercase tracking-[0.2em] font-bold text-gray-500">Menu</h4>
+                    <ul class="text-[11px] space-y-2 uppercase tracking-widest">
+                        <li><a href="#" class="hover:text-gray-400">Collections</a></li>
+                        <li><a href="#" class="hover:text-gray-400">About</a></li>
+                        <li><a href="#" class="hover:text-gray-400">Contact</a></li>
+                    </ul>
+                </div>
+
+                <div class="space-y-4">
+                    <h4 class="text-[10px] uppercase tracking-[0.2em] font-bold text-gray-500">Service</h4>
+                    <ul class="text-[11px] space-y-2 uppercase tracking-widest">
+                        <li><a href="#" class="hover:text-gray-400">Shipping</a></li>
+                        <li><a href="#" class="hover:text-gray-400">Returns</a></li>
+                        <li><a href="#" class="hover:text-gray-400">FAQ</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="flex flex-col items-center">
+                <div class="w-full flex justify-between text-[10px] uppercase tracking-widest text-gray-500 mb-4 px-2">
+                    <span>Terms & Conditions</span>
+                    <div class="flex space-x-6">
+                        <a href="#">Instagram</a>
+                        <a href="#">Facebook</a>
+                    </div>
+                    <span>Privacy Policy</span>
+                </div>
+                <div class="text-[20vw] leading-none font-bold tracking-tighter select-none w-full text-center"
+                    style="letter-spacing: -0.08em;">
+                    RA<span class="transform -scale-x-100 inline-block">U</span>M
+                </div>
+            </div>
+        </footer>
+
+        <!-- Cart Modal -->
+        {% include 'includes/cart_modal.html' %}
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        lucide.createIcons();
+
+        document.body.addEventListener('htmx:afterSwap', function (evt) {
+            lucide.createIcons();
+        });
+    </script>
+</body>
+
+</html>

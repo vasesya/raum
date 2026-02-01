@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="pt-16 min-h-screen" x-data="{ showFilters: false }">
+    <!-- Header -->
+    <div class="border-b border-white/10 px-6 py-8 flex justify-between items-end">
+        <h1 class="text-3xl font-medium tracking-tight uppercase">Glasses</h1>
+    </div>
+
+    <!-- Filters -->
+    <div class="border-b border-white/10 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center space-x-6 overflow-x-auto no-scrollbar py-2">
+            <!-- Example Static Categories for now -->
+            <!-- Dynamic Categories -->
+            <a href="{% url 'product_list' %}"
+                class="text-[10px] uppercase tracking-[0.2em] whitespace-nowrap pb-1 border-b transition-colors {% if not current_category_slug %}border-white text-white{% else %}border-transparent text-gray-500 hover:text-white{% endif %}">
+                All
+            </a>
+            {% for category in categories %}
+            <a href="?category={{ category.slug }}"
+                class="text-[10px] uppercase tracking-[0.2em] whitespace-nowrap pb-1 border-b transition-colors {% if current_category_slug == category.slug %}border-white text-white{% else %}border-transparent text-gray-500 hover:text-white{% endif %}">
+                {{ category.name }}
+            </a>
+            {% endfor %}
+        </div>
+        <button @click="showFilters = true"
+            class="flex items-center space-x-2 text-[10px] uppercase tracking-widest font-bold hover:text-gray-400 transition-colors">
+            <span>Filter & Sort</span>
+            <i data-lucide="plus" width="14" height="14"></i>
+        </button>
+    </div>
+
+    <!-- Grid -->
+    <div id="product-grid">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            {% for product in products %}
+            <div class="group relative border-r border-b border-white/10 cursor-pointer overflow-hidden">
+                <a href="{% url 'product_detail' product.slug %}" class="block">
+                    <div class="aspect-[3/4] overflow-hidden bg-[#0a0a0a]">
+                        {% if product.image %}
+                        <img src="{{ product.image.url }}" alt="{{ product.name }}"
+                            class="w-full h-full object-cover grayscale brightness-90 group-hover:scale-105 group-hover:grayscale-0 transition-all duration-700" />
+                        {% else %}
+                        <div class="w-full h-full bg-gray-800 flex items-center justify-center text-gray-500 text-xs">No
+                            Image</div>
+                        {% endif %}
+
+                        <!-- New Badge (Example Logic) -->
+                        {% if forloop.counter <= 2 %} <div
+                            class="absolute top-4 left-4 border border-white/30 bg-black/40 backdrop-blur-sm px-2 py-0.5 text-[8px] tracking-widest uppercase">
+                            New in
+                    </div>
+                    {% endif %}
+            </div>
+            <div class="p-4 flex justify-between items-end bg-black">
+                <h3 class="text-[10px] font-medium tracking-widest uppercase max-w-[70%]">{{ product.name }}</h3>
+                <span class="font-mono text-[10px] text-gray-400">${{ product.price }}</span>
+            </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    <!-- Filter Modal -->
+    <div x-show="showFilters" style="display: none;" class="relative z-50" aria-labelledby="modal-title" role="dialog"
+        aria-modal="true">
+        <div x-show="showFilters" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100" x-transition:leave="ease-in duration-200"
+            x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+            class="fixed inset-0 bg-black/80 transition-opacity bg-opacity-75" @click="showFilters = false"></div>
+
+        <div class="fixed inset-0 z-10 w-screen overflow-y-auto">
+            <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+                <div x-show="showFilters" x-transition:enter="ease-out duration-300"
+                    x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                    x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                    x-transition:leave="ease-in duration-200"
+                    x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                    x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                    class="relative transform overflow-hidden bg-black border border-white/20 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg p-8">
+
+                    <div class="flex justify-between items-center mb-8">
+                        <h3 class="text-xl font-medium tracking-tight uppercase" id="modal-title">Filter & Sort</h3>
+                        <button @click="showFilters = false" class="hover:text-gray-400">
+                            <i data-lucide="x" width="20" height="20"></i>
+                        </button>
+                    </div>
+
+                    <form id="filter-form">
+                        <!-- Preserve Category -->
+                        {% if current_category_slug %}
+                        <input type="hidden" name="category" value="{{ current_category_slug }}">
+                        {% endif %}
+
+                        <div class="space-y-8">
+                            <!-- Sort -->
+                            <div class="space-y-4">
+                                <h4 class="text-[10px] uppercase tracking-[0.2em] font-bold text-gray-500">Sort By</h4>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="sort" value="price_asc" class="peer sr-only" 
+                                            {% if current_sort == "price_asc" %}checked{% endif %}
+                                            hx-get="{% url 'product_list' %}" hx-target="#product-grid"
+                                            hx-include="#filter-form" hx-select="#product-grid" hx-push-url="true">
+                                        <div
+                                            class="text-[10px] uppercase tracking-widest border border-white/20 py-3 text-center peer-checked:bg-white peer-checked:text-black transition-all hover:border-white">
+                                            Price: Low to High
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="sort" value="price_desc" class="peer sr-only" 
+                                            {% if current_sort == "price_desc" %}checked{% endif %}
+                                            hx-get="{% url 'product_list' %}" hx-target="#product-grid"
+                                            hx-include="#filter-form" hx-select="#product-grid" hx-push-url="true">
+                                        <div
+                                            class="text-[10px] uppercase tracking-widest border border-white/20 py-3 text-center peer-checked:bg-white peer-checked:text-black transition-all hover:border-white">
+                                            Price: High to Low
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Frame Material -->
+                            <div class="space-y-4">
+                                <h4 class="text-[10px] uppercase tracking-[0.2em] font-bold text-gray-500">Frame
+                                    Material</h4>
+                                <div class="flex flex-wrap gap-2">
+                                    {% for material in frame_materials %}
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="frame_material" value="{{ material }}"
+                                            class="peer sr-only" {% if current_material == material %} checked {% endif %}
+                                            hx-get="{% url 'product_list' %}" hx-target="#product-grid"
+                                            hx-include="#filter-form" hx-select="#product-grid" hx-push-url="true">
+                                        <div
+                                            class="text-[10px] uppercase tracking-widest border border-white/20 px-4 py-2 peer-checked:bg-white peer-checked:text-black transition-all hover:border-white">
+                                            {{ material }}
+                                        </div>
+                                    </label>
+                                    {% endfor %}
+                                    <!-- Clear Filter Option -->
+
+                                </div>
+                            </div>
+
+                            <!-- Lens Color -->
+                            <div class="space-y-4">
+                                <h4 class="text-[10px] uppercase tracking-[0.2em] font-bold text-gray-500">Lens Color
+                                </h4>
+                                <div class="flex flex-wrap gap-2">
+                                    {% for color in lens_colors %}
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="lens_color" value="{{ color }}" class="peer sr-only"
+                                            {% if current_color == color %} checked {% endif %}
+                                            hx-get="{% url 'product_list' %}" hx-target="#product-grid"
+                                            hx-include="#filter-form" hx-select="#product-grid" hx-push-url="true">
+                                        <div
+                                            class="text-[10px] uppercase tracking-widest border border-white/20 px-4 py-2 peer-checked:bg-white peer-checked:text-black transition-all hover:border-white">
+                                            {{ color }}
+                                        </div>
+                                    </label>
+                                    {% endfor %}
+
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="mt-8 pt-6 border-t border-white/10">
+                        <button @click="showFilters = false"
+                            class="w-full bg-white text-black py-4 text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-gray-200 transition-colors">
+                            View Results
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
